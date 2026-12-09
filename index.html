@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>定型文コピー</title>
+
+<!-- iPhoneのホーム画面に追加したとき、アプリのように全画面で開く設定 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="定型文">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+
+<style>
+:root {
+  --bg: #f2f2f7;
+  --card: #ffffff;
+  --text: #1c1c1e;
+  --sub: #6c6c70;
+  --line: #d8d8de;
+  --accent: #0a74ff;
+  --accent-text: #ffffff;
+  --chip: #e5e5ea;
+  --toast: rgba(28,28,30,.92);
+  --toast-text: #fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --card: #1c1c1e;
+    --text: #f2f2f7;
+    --sub: #9a9aa0;
+    --line: #3a3a3c;
+    --accent: #3b8cff;
+    --accent-text: #ffffff;
+    --chip: #2c2c2e;
+    --toast: rgba(242,242,247,.95);
+    --toast-text: #1c1c1e;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  line-height: 1.5;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.wrap { max-width: 720px; margin: 0 auto; padding: 12px 16px 48px; }
+
+header.top {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--bg);
+  padding: 8px 0 8px;
+}
+h1 { font-size: 20px; margin: 4px 0 10px; }
+#search {
+  width: 100%; height: 48px;
+  font-size: 16px; /* 16px未満だとiPhoneで自動ズームされる */
+  padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--text);
+  -webkit-appearance: none; appearance: none;
+}
+#search:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+
+.tabs {
+  display: flex; gap: 8px; overflow-x: auto;
+  padding: 10px 0 4px; margin: 0 -16px; padding-left: 16px; padding-right: 16px;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: none; min-height: 44px; padding: 0 16px;
+  border: 0; border-radius: 22px;
+  background: var(--chip); color: var(--text);
+  font-size: 15px; font-family: inherit; cursor: pointer;
+}
+.tab[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); font-weight: 600; }
+
+#list { display: grid; gap: 12px; margin-top: 12px; }
+.card {
+  display: block; width: 100%; text-align: left;
+  min-height: 88px; padding: 14px 16px;
+  background: var(--card); color: var(--text);
+  border: 1px solid var(--line); border-radius: 14px;
+  font-family: inherit; cursor: pointer;
+}
+.card:active { transform: scale(.985); border-color: var(--accent); }
+.card .cat { font-size: 12px; color: var(--sub); }
+.card .ttl { font-size: 17px; font-weight: 600; margin: 2px 0 4px; }
+.card .pre {
+  font-size: 14px; color: var(--sub);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  word-break: break-all;
+}
+.empty { text-align: center; color: var(--sub); padding: 40px 0; }
+
+/* 差し替え入力 */
+#sheet-bg {
+  position: fixed; inset: 0; z-index: 20; display: none;
+  background: rgba(0,0,0,.45);
+  align-items: flex-end; justify-content: center;
+}
+#sheet-bg.open { display: flex; }
+#sheet {
+  width: 100%; max-width: 720px; max-height: 90vh; overflow-y: auto;
+  background: var(--card); color: var(--text);
+  border-radius: 18px 18px 0 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+}
+#sheet h2 { font-size: 18px; margin: 0 0 4px; }
+#sheet p.note { font-size: 13px; color: var(--sub); margin: 0 0 12px; }
+#sheet label { display: block; font-size: 14px; color: var(--sub); margin: 10px 0 4px; }
+#sheet input {
+  width: 100%; height: 48px; font-size: 16px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--bg); color: var(--text);
+  -webkit-appearance: none; appearance: none;
+}
+#sheet input:focus { outline: 2px solid var(--accent); }
+.btns { display: flex; gap: 10px; margin-top: 16px; }
+.btns button {
+  flex: 1; min-height: 50px; border: 0; border-radius: 12px;
+  font-size: 16px; font-weight: 600; font-family: inherit; cursor: pointer;
+}
+#btn-cancel { background: var(--chip); color: var(--text); }
+#btn-copy { background: var(--accent); color: var(--accent-text); flex: 2; }
+
+/* トースト */
+#toast {
+  position: fixed; left: 50%; bottom: calc(32px + env(safe-area-inset-bottom));
+  transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+  background: var(--toast); color: var(--toast-text);
+  padding: 12px 22px; border-radius: 24px; font-size: 15px; font-weight: 600;
+  transition: opacity .2s, transform .2s; z-index: 30; white-space: nowrap;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#toast.err { background: #d93025; color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>定型文コピー</h1>
+    <input id="search" type="search" placeholder="タイトル・本文で検索" autocomplete="off" enterkeyhint="search">
+    <div class="tabs" id="tabs" role="group" aria-label="カテゴリ"></div>
+  </header>
+  <main id="list"></main>
+</div>
+
+<div id="sheet-bg" aria-hidden="true">
+  <form id="sheet" autocomplete="off">
+    <h2 id="sheet-title"></h2>
+    <p class="note">空欄のままだと {　} の表記のままコピーされます。</p>
+    <div id="fields"></div>
+    <div class="btns">
+      <button type="button" id="btn-cancel">キャンセル</button>
+      <button type="submit" id="btn-copy">コピー</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ============================================================
+   定型文データ（ここを書き換えて文面を追加・編集します）
+   - category: カテゴリ名（タブになります）
+   - title   : カードの見出し
+   - body    : 本文。`...` の中は改行OK。{相手} {日付} のように {} で囲むと
+               コピー前に入力欄が出ます。[info] [title] [hr] などもそのままコピー。
+   ============================================================ */
+const TEMPLATES = [
+  {
+    category: "お礼",
+    title: "お礼（基本）",
+    body: `{相手}さま
+
+お世話になっております。
+このたびはご依頼いただき、誠にありがとうございます。
+引き続き、どうぞよろしくお願いいたします。`
+  },
+  {
+    category: "日程調整",
+    title: "日程調整のお願い",
+    body: `[info][title]日程調整のお願い[/title]{相手}さま
+
+お世話になっております。
+打ち合わせの日程について、下記の候補はいかがでしょうか。
+
+・{日付}　午前
+・{日付}　午後
+
+ご都合のよい日時をお知らせください。[/info]`
+  },
+  {
+    category: "修正対応",
+    title: "修正依頼への返信",
+    body: `{相手}さま
+
+修正のご連絡ありがとうございます。
+内容を確認し、{日付}までに修正版をお送りします。
+
+[hr]
+ご不明な点があれば、お気軽にご連絡ください。`
+  },
+  {
+    category: "納品",
+    title: "納品のご連絡",
+    body: `{相手}さま
+
+お世話になっております。
+ご依頼いただいていた件、本日納品いたしました。
+下記よりご確認をお願いいたします。
+
+{URL}
+
+修正などございましたら、ご遠慮なくお申し付けください。`
+  },
+  {
+    category: "お詫び",
+    title: "お詫び（納期遅れ）",
+    body: `{相手}さま
+
+お世話になっております。
+ご連絡が遅くなり、申し訳ございません。
+作業が遅れており、{日付}の納品となる見込みです。
+ご迷惑をおかけし、深くお詫び申し上げます。`
+  }
+];
+/* ============================================================ */
+
+const $ = (id) => document.getElementById(id);
+const ALL = "すべて";
+let currentCat = ALL;
+let query = "";
+
+/* ---------- 一覧表示 ---------- */
+function categories() {
+  const seen = [];
+  TEMPLATES.forEach(t => { if (t.category && !seen.includes(t.category)) seen.push(t.category); });
+  return [ALL, ...seen];
+}
+
+function renderTabs() {
+  const box = $("tabs");
+  box.textContent = "";
+  categories().forEach(c => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tab";
+    b.textContent = c;
+    b.setAttribute("aria-pressed", c === currentCat ? "true" : "false");
+    b.addEventListener("click", () => { currentCat = c; renderTabs(); renderList(); });
+    box.appendChild(b);
+  });
+}
+
+function renderList() {
+  const q = query.trim().toLowerCase();
+  const items = TEMPLATES.filter(t =>
+    (currentCat === ALL || t.category === currentCat) &&
+    (!q || (t.title + "\n" + t.body).toLowerCase().includes(q))
+  );
+  const list = $("list");
+  list.textContent = "";
+  if (!items.length) {
+    const d = document.createElement("div");
+    d.className = "empty";
+    d.textContent = "該当する定型文がありません";
+    list.appendChild(d);
+    return;
+  }
+  items.forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "card";
+    const c = document.createElement("div"); c.className = "cat"; c.textContent = t.category;
+    const h = document.createElement("div"); h.className = "ttl"; h.textContent = t.title;
+    const p = document.createElement("div"); p.className = "pre"; p.textContent = t.body.replace(/\s*\n\s*/g, " ");
+    b.append(c, h, p);
+    b.addEventListener("click", () => onCardTap(t));
+    list.appendChild(b);
+  });
+}
+
+/* ---------- コピー ---------- */
+function legacyCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px;";
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* フォールバックへ */ }
+  }
+  return legacyCopy(text);
+}
+
+let toastTimer;
+function toast(msg, isErr) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.toggle("err", !!isErr);
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+async function doCopy(text) {
+  const ok = await copyText(text);
+  toast(ok ? "コピーしました" : "コピーできませんでした", !ok);
+  return ok;
+}
+
+/* ---------- {} の差し替え ---------- */
+const PH = /\{([^{}\n]+)\}/g;
+
+function placeholders(body) {
+  const names = [];
+  for (const m of body.matchAll(PH)) if (!names.includes(m[1])) names.push(m[1]);
+  return names;
+}
+
+let pending = null;
+
+function onCardTap(t) {
+  const names = placeholders(t.body);
+  if (!names.length) { doCopy(t.body); return; }
+  pending = t;
+  $("sheet-title").textContent = t.title;
+  const f = $("fields");
+  f.textContent = "";
+  names.forEach((n, i) => {
+    const l = document.createElement("label");
+    l.textContent = n;
+    const inp = document.createElement("input");
+    inp.type = "text";
+    inp.dataset.name = n;
+    inp.enterKeyHint = i === names.length - 1 ? "done" : "next";
+    l.appendChild(inp);
+    f.appendChild(l);
+  });
+  $("sheet-bg").classList.add("open");
+  $("sheet-bg").setAttribute("aria-hidden", "false");
+  setTimeout(() => { const first = f.querySelector("input"); if (first) first.focus(); }, 50);
+}
+
+function closeSheet() {
+  $("sheet-bg").classList.remove("open");
+  $("sheet-bg").setAttribute("aria-hidden", "true");
+  pending = null;
+}
+
+$("sheet").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!pending) return;
+  const vals = {};
+  $("fields").querySelectorAll("input").forEach(i => { vals[i.dataset.name] = i.value; });
+  // 入力なしの項目は {名前} のまま残す
+  const text = pending.body.replace(PH, (all, n) => (vals[n] ? vals[n] : all));
+  closeSheet();
+  doCopy(text);
+});
+$("btn-cancel").addEventListener("click", closeSheet);
+$("sheet-bg").addEventListener("click", (e) => { if (e.target === $("sheet-bg")) closeSheet(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && pending) closeSheet(); });
+
+$("search").addEventListener("input", (e) => { query = e.target.value; renderList(); });
+
+renderTabs();
+renderList();
+</script>
+</body>
+</html>
